@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 SteadySense AI Team.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package vn.edu.ictu.steadysense.core
 
 import java.io.ByteArrayInputStream
@@ -11,6 +27,11 @@ object TransportPaths {
     const val RESEARCH_CONFIG = "/steadysense/research-config/v1"
     const val RESEARCH_CONTROL = "/steadysense/research-control/v1"
     const val RESEARCH_EVENT = "/steadysense/research-event/v1"
+    const val EXERCISE_WARNING = "/steadysense/exercise-warning/v1"
+    const val EXERCISE_SESSION = "/steadysense/exercise-session/v1"
+    const val EXERCISE_CUE = "/steadysense/exercise-cue/v1"
+    const val WATCH_STATUS = "/steadysense/watch-status/v1"
+    const val PING = "/steadysense/ping/v1"
 }
 
 data class SensorVector(
@@ -52,6 +73,7 @@ class ImuWindowAssembler(
     private val gyroscopeQueue = ArrayDeque<SensorVector>()
     private var lastAcceptedTimestamp = Long.MIN_VALUE
     private val frames = ArrayList<ImuFrame>(windowSize)
+    private val minStepNanos = (targetIntervalNanos * 0.70).toLong()
 
     fun onGyroscope(sample: SensorVector): ImuWindow? {
         gyroscopeQueue.addLast(sample)
@@ -77,7 +99,7 @@ class ImuWindowAssembler(
             accelerometerQueue.removeFirst()
             gyroscopeQueue.removeFirst()
             if (lastAcceptedTimestamp != Long.MIN_VALUE &&
-                accel.timestampNanos - lastAcceptedTimestamp < targetIntervalNanos
+                accel.timestampNanos - lastAcceptedTimestamp < minStepNanos
             ) continue
 
             lastAcceptedTimestamp = accel.timestampNanos
